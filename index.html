@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>气象视界 - 个性化天气体验</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #5b86e5;
+            --secondary-color: #36d1dc;
+            --accent-color: #ff7ae5;
+            --text-color: #fff;
+            --card-bg: rgba(255, 255, 255, 0.15);
+            --card-border: rgba(255, 255, 255, 0.2);
+            --shadow-color: rgba(0, 0, 0, 0.1);
+            --night-primary: #2c3e50;
+            --night-secondary: #3498db;
+            --night-accent: #9b59b6;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            transition: background 0.5s ease, transform 0.3s ease;
+        }
+        
+        body {
+            background: linear-gradient(120deg, var(--primary-color), var(--secondary-color));
+            color: var(--text-color);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        body.night-mode {
+            background: linear-gradient(120deg, var(--night-primary), var(--night-secondary));
+        }
+        
+        /* 动态背景元素 */
+        .weather-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.7;
+            pointer-events: none;
+        }
+        
+        .cloud {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+        
+        .cloud-1 {
+            width: 150px;
+            height: 60px;
+            top: 15%;
+            left: 10%;
+            animation: float 25s infinite ease-in-out;
+        }
+        
+        .cloud-2 {
+            width: 100px;
+            height: 40px;
+            top: 25%;
+            right: 15%;
+            animation: float 20s infinite ease-in-out reverse;
+        }
+        
+        .cloud-3 {
+            width: 120px;
+            height: 50px;
+            bottom: 20%;
+            left: 20%;
+            animation: float 30s infinite ease-in-out;
+        }
+        
+        .rain, .snow {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: none;
+        }
+        
+        .drop, .flake {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* 个性化头部设计 */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            padding: 15px 25px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--card-border);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: 0.5s;
+        }
+        
+        header:hover::before {
+            left: 100%;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .logo i {
+            margin-right: 12px;
+            font-size: 36px;
+            color: #ffde59;
+            text-shadow: 0 0 15px rgba(255, 222, 89, 0.8);
+            animation: pulse 2s infinite ease-in-out;
+        }
+        
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .search-box {
+            display: flex;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50px;
+            padding: 5px 15px;
+            backdrop-filter: blur(4px);
+            border: 1px solid var(--card-border);
+            transition: all 0.3s ease;
+        }
+        
+        .search-box:focus-within {
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.3);
+            transform: scale(1.02);
+        }
+        
+        .search-box input {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: white;
+            font-size: 16px;
+            width: 200px;
+            padding: 8px;
+        }
+        
+        .search-box input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        .search-box button {
+            background: transparent;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 18px;
+            transition: transform 0.2s ease;
+        }
+        
+        .search-box button:hover {
+            transform: scale(1.1);
+        }
+        
+        .theme-toggle {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid var(--card-border);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+            transition: all 0.3s ease;
+        }
+        
+        .theme-toggle:hover {
+            transform: rotate(30deg);
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+        }
+        
+        /* 当前天气卡片设计 */
+        .current-weather {
+            background: var(--card-bg);
+            border-radius: 25px;
+            padding: 30px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .current-weather::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            transform: rotate(30deg);
+            z-index: -1;
+        }
+        
+        .location {
+            color: white;
+            font-size: 32px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .location i {
+            margin-right: 12px;
+            font-size: 28px;
+        }
+        
+        .date {
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 25px;
+            font-size: 18px;
+        }
+        
+        .weather-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .temperature {
+            color: white;
+            font-size: 96px;
+            font-weight: 700;
+            text-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            position: relative;
+            display: inline-block;
+        }
+        
+        .temperature::after {
+            content: '°C';
+            font-size: 36px;
+            position: absolute;
+            top: 15px;
+            right: -30px;
+        }
+        
+        .weather-icon {
+            width: 120px;
+            height: 120px;
+            margin-right: 20px;
+            filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.2));
+            transition: all 0.3s ease;
+        }
+        
+        .weather-icon:hover {
+            transform: scale(1.1) rotate(5deg);
+        }
+        
+        .details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            color: white;
+        }
+        
+        .detail-item {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 12px 18px;
+            border-radius: 15px;
+            backdrop-filter: blur(5px);
+            border: 1px solid var(--card-border);
+            transition: transform 0.3s ease;
+        }
+        
+        .detail-item:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .detail-item i {
+            margin-right: 12px;
+            font-size: 22px;
+            width: 24px;
+            text-align: center;
+        }
+        
+        .forecast-title {
+            color: white;
+            margin: 30px 0 20px;
+            font-size: 26px;
+            display: flex;
+            align-items: center;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .forecast-title i {
+            margin-right: 12px;
+        }
+        
+        .forecast {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .forecast-day {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--card-border);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+        
+        .forecast-day::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+        }
+        
+        .forecast-day:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+        }
+        
+        .forecast-date {
+            color: white;
+            margin-bottom: 15px;
+            font-weight: 600;
+            font-size: 18px;
+        }
+        
+        .forecast-icon {
+            width: 70px;
+            height: 70px;
+            margin: 15px auto;
+            filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.2));
+            transition: all 0.3s ease;
+        }
+        
+        .forecast-day:hover .forecast-icon {
+            transform: scale(1.2);
+        }
+        
+        .forecast-temp {
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .forecast-desc {
+            color: rgba(255, 255, 255, 0.9);
+            margin-top: 5px;
+            font-size: 15px;
+        }
+        
+        footer {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.8);
+            margin-top: 40px;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--card-border);
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            color: white;
+            font-size: 22px;
+            margin: 30px 0;
+        }
+        
+        .error-message {
+            display: none;
+            background: rgba(255, 100, 100, 0.3);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 100, 100, 0.5);
+        }
+        
+        .api-info {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 30px;
+            color: white;
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--card-border);
+        }
+        
+        .api-info h3 {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            font-size: 22px;
+        }
+        
+        .api-info h3 i {
+            margin-right: 12px;
+        }
+        
+        .endpoint {
+            font-family: 'Courier New', monospace;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 12px;
+            border-radius: 8px;
+            margin: 12px 0;
+            display: block;
+            overflow-x: auto;
+            border: 1px solid var(--card-border);
+        }
+        
+        .debug-info {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 25px;
+            color: white;
+            font-size: 14px;
+            display: none;
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--card-border);
+        }
+        
+        /* 个性化动画效果 */
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0) translateX(0);
+            }
+            50% {
+                transform: translateY(-20px) translateX(20px);
+            }
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+                text-shadow: 0 0 15px rgba(255, 222, 89, 0.8);
+            }
+            50% {
+                transform: scale(1.1);
+                text-shadow: 0 0 25px rgba(255, 222, 89, 1);
+            }
+        }
+        
+        @keyframes rainDrop {
+            0% {
+                transform: translateY(-10px) translateX(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) translateX(30px);
+                opacity: 0;
+            }
+        }
+        
+        @keyframes snowFall {
+            0% {
+                transform: translateY(-10px) translateX(0) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) translateX(30px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 968px) {
+            .details {
+                grid-template-columns: 1fr;
+            }
+            
+            .temperature {
+                font-size: 80px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 15px;
+            }
+            
+            .header-controls {
+                justify-content: space-between;
+            }
+            
+            .search-box {
+                width: 100%;
+            }
+            
+            .search-box input {
+                width: 100%;
+            }
+            
+            .weather-info {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .temperature {
+                font-size: 72px;
+                margin-bottom: 20px;
+            }
+            
+            .details {
+                margin-top: 20px;
+                width: 100%;
+            }
+            
+            .forecast {
+                grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 动态背景 -->
+    <div class="weather-bg">
+        <div class="cloud cloud-1"></div>
+        <div class="cloud cloud-2"></div>
+        <div class="cloud cloud-3"></div>
+        <div class="rain" id="rain-effect"></div>
+        <div class="snow" id="snow-effect"></div>
+    </div>
+    
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-cloud-sun"></i>
+                <span>气象视界</span>
+            </div>
+            <div class="header-controls">
+                <div class="search-box">
+                    <input type="text" placeholder="搜索城市..." id="search-input" value="杭州">
+                    <button id="search-btn">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+                <div class="theme-toggle" id="theme-toggle">
+                    <i class="fas fa-moon"></i>
+                </div>
+            </div>
+        </header>
+        
+        <div class="loading" id="loading">
+            <i class="fas fa-spinner fa-spin"></i> 正在加载天气数据...
+        </div>
+        
+        <div class="error-message" id="error-message">
+            无法获取天气数据，请检查城市名称或稍后重试。
+        </div>
+        
+        <main>
+            <section class="current-weather">
+                <h1 class="location">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span id="city-name">--</span>
+                </h1>
+                <p class="date" id="current-date">--</p>
+                
+                <div class="weather-info">
+                    <div class="temp-container">
+                        <div class="temperature" id="current-temp">--</div>
+                        <div class="weather-desc" id="weather-desc">--</div>
+                    </div>
+                    
+                    <img class="weather-icon" id="weather-icon" src="" alt="天气图标">
+                    
+                    <div class="details">
+                        <div class="detail-item">
+                            <i class="fas fa-wind"></i>
+                            <span>风速: <span id="wind-speed">--</span> km/h</span>
+                        </div>
+                        <div class="detail-item">
+                            <i class="fas fa-tint"></i>
+                            <span>湿度: <span id="humidity">--</span>%</span>
+                        </div>
+                        <div class="detail-item">
+                            <i class="fas fa-compress-arrows-alt"></i>
+                            <span>气压: <span id="pressure">--</span> hPa</span>
+                        </div>
+                        <div class="detail-item">
+                            <i class="fas fa-temperature-low"></i>
+                            <span>最低温: <span id="temp-min">--</span>°C</span>
+                        </div>
+                        <div class="detail-item">
+                            <i class="fas fa-temperature-high"></i>
+                            <span>最高温: <span id="temp-max">--</span>°C</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <h2 class="forecast-title">
+                <i class="fas fa-calendar-alt"></i>
+                未来天气预报
+            </h2>
+            <section class="forecast" id="forecast-container">
+                <!-- 天气预报卡片将通过JS动态生成 -->
+            </section>
+        </main>
+        
+        <div class="api-info">
+            <h3><i class="fas fa-code"></i> API连接信息</h3>
+            <code class="endpoint" id="api-endpoint"></code>
+            <p>状态：<span id="api-status">等待测试连接...</span></p>
+            <button id="test-api-btn" style="margin-top: 10px; padding: 10px 18px; background: rgba(255,255,255,0.2); color: white; border: 1px solid var(--card-border); border-radius: 8px; cursor: pointer; transition: all 0.3s ease;">
+                测试API连接
+            </button>
+            <button id="toggle-debug-btn" style="margin-top: 10px; padding: 10px 18px; background: rgba(255,255,255,0.2); color: white; border: 1px solid var(--card-border); border-radius: 8px; cursor: pointer; transition: all 0.3s ease; margin-left: 10px;">
+                显示调试信息
+            </button>
+        </div>
+        
+        <div class="debug-info" id="debug-info">
+            <h3><i class="fas fa-bug"></i> 调试信息</h3>
+            <p>API响应数据：</p>
+            <pre id="api-response"></pre>
+        </div>
+        
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:3000';
+        
+        // DOM元素
+        const searchInput = document.getElementById('search-input');
+        const searchBtn = document.getElementById('search-btn');
+        const loadingElement = document.getElementById('loading');
+        const errorElement = document.getElementById('error-message');
+        const apiEndpointElement = document.getElementById('api-endpoint');
+        const apiStatusElement = document.getElementById('api-status');
+        const testApiBtn = document.getElementById('test-api-btn');
+        const debugInfo = document.getElementById('debug-info');
+        const apiResponse = document.getElementById('api-response');
+        const themeToggle = document.getElementById('theme-toggle');
+        const body = document.body;
+        const toggleDebugBtn = document.getElementById('toggle-debug-btn');
+        const rainEffect = document.getElementById('rain-effect');
+        const snowEffect = document.getElementById('snow-effect');
+        
+        // 更新API端点显示
+        apiEndpointElement.textContent = `${API_BASE_URL}/api/weather/{城市}`;
+        
+        // 初始化应用
+        function initApp() {
+            updateDate();
+            
+            // 添加搜索功能
+            searchBtn.addEventListener('click', searchWeather);
+            searchInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    searchWeather();
+                }
+            });
+            
+            // 测试API连接
+            testApiBtn.addEventListener('click', testApiConnection);
+            
+            // 主题切换
+            themeToggle.addEventListener('click', toggleTheme);
+            
+            // 调试信息切换
+            toggleDebugBtn.addEventListener('click', toggleDebugInfo);
+            
+            // 默认加载杭州天气
+            loadWeatherData('杭州');
+        }
+        
+        // 搜索天气
+        function searchWeather() {
+            const city = searchInput.value.trim();
+            if (city) {
+                loadWeatherData(city);
+            }
+        }
+        
+        // 加载天气数据
+        async function loadWeatherData(city) {
+            showLoading();
+            hideError();
+            
+            try {
+                // 调用后端API - 聚合数据API
+                const response = await fetch(`${API_BASE_URL}/api/weather/${encodeURIComponent(city)}`);
+                
+                // 记录响应状态用于调试
+                console.log('API响应状态:', response.status, response.statusText);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP错误: ${response.status} ${response.statusText}`);
+                }
+                
+                const weatherData = await response.json();
+                
+                // 显示API响应数据用于调试
+                apiResponse.textContent = JSON.stringify(weatherData, null, 2);
+                
+                console.log('API响应数据:', weatherData);
+                
+                // 更新界面 - 根据聚合数据API的响应结构调整
+                updateCurrentWeather(weatherData);
+                
+                // 隐藏加载状态
+                hideLoading();
+                
+                // 更新API状态
+                apiStatusElement.textContent = '连接成功';
+                apiStatusElement.style.color = 'lightgreen';
+                
+            } catch (error) {
+                console.error('获取天气数据失败:', error);
+                showError('无法获取天气数据: ' + error.message);
+                hideLoading();
+                
+                // 更新API状态
+                apiStatusElement.textContent = '连接失败: ' + error.message;
+                apiStatusElement.style.color = 'lightpink';
+                
+                // 清空天气数据
+                clearWeatherData();
+            }
+        }
+        
+        // 测试API连接
+        async function testApiConnection() {
+            showLoading();
+            apiStatusElement.textContent = '测试中...';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/weather/北京`);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    apiStatusElement.textContent = '连接成功';
+                    apiStatusElement.style.color = 'lightgreen';
+                    console.log('测试连接响应:', data);
+                } else {
+                    throw new Error(`HTTP错误: ${response.status} ${response.statusText}`);
+                }
+            } catch (error) {
+                console.error('API连接测试失败:', error);
+                apiStatusElement.textContent = '连接失败: ' + error.message;
+                apiStatusElement.style.color = 'lightpink';
+            }
+            
+            hideLoading();
+        }
+        
+        // 更新当前天气 - 根据聚合数据API响应结构调整
+        function updateCurrentWeather(data) {
+            console.log('更新界面数据:', data);
+            
+            // 根据聚合数据API的实际响应结构调整这里的代码
+            // 这里是一些常见的字段映射，您需要根据实际API响应调整
+            
+            let weatherInfo = data;
+            
+            // 检查是否有嵌套的数据结构
+            if (data.result) {
+                weatherInfo = data.result;
+            } else if (data.data) {
+                weatherInfo = data.data;
+            }
+            
+            // 更新界面数据
+            document.getElementById('city-name').textContent = weatherInfo.city || weatherInfo.cityname || '未知城市';
+            document.getElementById('current-temp').textContent = weatherInfo.temp || weatherInfo.temperature || '--';
+            document.getElementById('weather-desc').textContent = weatherInfo.weather || weatherInfo.weatherStr || '--';
+            document.getElementById('wind-speed').textContent = weatherInfo.wind || weatherInfo.windSpeed || weatherInfo.WD || '--';
+            document.getElementById('humidity').textContent = weatherInfo.humidity || weatherInfo.SD || '--';
+            document.getElementById('pressure').textContent = weatherInfo.pressure || weatherInfo.AP || '--';
+            document.getElementById('temp-min').textContent = weatherInfo.temp_min || weatherInfo.templow || '--';
+            document.getElementById('temp-max').textContent = weatherInfo.temp_max || weatherInfo.temphigh || '--';
+            
+            // 设置天气图标
+            setWeatherIcon(weatherInfo.icon || weatherInfo.weathercode);
+            
+            // 根据天气状况更新背景效果
+            updateWeatherEffects(weatherInfo.weather || weatherInfo.weatherStr);
+            
+            // 清空预报数据
+            clearForecast();
+        }
+        
+        // 设置天气图标 - 根据聚合数据API的图标代码
+        function setWeatherIcon(iconCode) {
+            const iconElement = document.getElementById('weather-icon');
+            
+            if (!iconCode) {
+                iconElement.style.display = 'none';
+                return;
+            }
+            
+            // 聚合数据API通常有特定的天气图标代码映射
+            // 这里是一个示例映射，您需要根据实际API文档调整
+            const iconMap = {
+                '00': 'https://cdn-icons-png.flaticon.com/512/6974/6974833.png',      // 晴
+                '01': 'https://cdn-icons-png.flaticon.com/512/414/414927.png',       // 多云
+                '02': 'https://cdn-icons-png.flaticon.com/512/3351/3351979.png',     // 阴
+                '03': 'https://cdn-icons-png.flaticon.com/512/3859/3859542.png',     // 雨
+                '04': 'https://cdn-icons-png.flaticon.com/512/642/642102.png',       // 雪
+                '05': 'https://cdn-icons-png.flaticon.com/512/615/615525.png',       // 雾
+                '06': 'https://cdn-icons-png.flaticon.com/512/615/615528.png',       // 风
+                '07': 'https://cdn-icons-png.flaticon.com/512/615/615524.png',       // 沙尘
+                // 添加更多映射...
+            };
+            
+            // 尝试直接使用图标代码，如果没有映射则使用默认图标
+            const iconUrl = iconMap[iconCode] || `https://cdn-icons-png.flaticon.com/512/1146/1146869.png`;
+            
+            iconElement.src = iconUrl;
+            iconElement.style.display = 'block';
+        }
+        
+        // 根据天气状况更新背景效果
+        function updateWeatherEffects(weatherDesc) {
+            // 清除所有效果
+            rainEffect.innerHTML = '';
+            snowEffect.innerHTML = '';
+            rainEffect.style.display = 'none';
+            snowEffect.style.display = 'none';
+            
+            if (!weatherDesc) return;
+            
+            // 根据天气描述添加效果
+            if (weatherDesc.includes('雨')) {
+                createRainEffect();
+            } else if (weatherDesc.includes('雪')) {
+                createSnowEffect();
+            }
+        }
+        
+        // 创建下雨效果
+        function createRainEffect() {
+            rainEffect.style.display = 'block';
+            for (let i = 0; i < 50; i++) {
+                const drop = document.createElement('div');
+                drop.classList.add('drop');
+                drop.style.left = `${Math.random() * 100}%`;
+                drop.style.top = `${Math.random() * 100}%`;
+                drop.style.width = `${Math.random() * 5 + 2}px`;
+                drop.style.height = `${Math.random() * 15 + 10}px`;
+                drop.style.animation = `rainDrop ${Math.random() * 2 + 1}s linear infinite`;
+                drop.style.animationDelay = `${Math.random() * 2}s`;
+                rainEffect.appendChild(drop);
+            }
+        }
+        
+        // 创建下雪效果
+        function createSnowEffect() {
+            snowEffect.style.display = 'block';
+            for (let i = 0; i < 50; i++) {
+                const flake = document.createElement('div');
+                flake.classList.add('flake');
+                flake.style.left = `${Math.random() * 100}%`;
+                flake.style.top = `${Math.random() * 100}%`;
+                flake.style.width = `${Math.random() * 8 + 5}px`;
+                flake.style.height = `${Math.random() * 8 + 5}px`;
+                flake.style.animation = `snowFall ${Math.random() * 5 + 5}s linear infinite`;
+                flake.style.animationDelay = `${Math.random() * 5}s`;
+                snowEffect.appendChild(flake);
+            }
+        }
+        
+        // 清空天气数据
+        function clearWeatherData() {
+            document.getElementById('city-name').textContent = '--';
+            document.getElementById('current-temp').textContent = '--';
+            document.getElementById('weather-desc').textContent = '--';
+            document.getElementById('wind-speed').textContent = '--';
+            document.getElementById('humidity').textContent = '--';
+            document.getElementById('pressure').textContent = '--';
+            document.getElementById('temp-min').textContent = '--';
+            document.getElementById('temp-max').textContent = '--';
+            
+            const iconElement = document.getElementById('weather-icon');
+            iconElement.style.display = 'none';
+            
+            // 清空预报数据
+            clearForecast();
+            
+            // 清除天气效果
+            rainEffect.innerHTML = '';
+            snowEffect.innerHTML = '';
+            rainEffect.style.display = 'none';
+            snowEffect.style.display = 'none';
+        }
+        
+        // 清空预报数据
+        function clearForecast() {
+            const forecastContainer = document.getElementById('forecast-container');
+            forecastContainer.innerHTML = '<div class="forecast-day"><div class="forecast-date">无预报数据</div><div class="forecast-desc">请检查API连接或城市名称</div></div>';
+        }
+        
+        // 更新日期
+        function updateDate() {
+            const now = new Date();
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            document.getElementById('current-date').textContent = now.toLocaleDateString('zh-CN', options);
+        }
+        
+        // 切换主题
+        function toggleTheme() {
+            body.classList.toggle('night-mode');
+            const icon = themeToggle.querySelector('i');
+            if (body.classList.contains('night-mode')) {
+                icon.classList.remove('fa-moon');
+                icon.classList.add('fa-sun');
+            } else {
+                icon.classList.remove('fa-sun');
+                icon.classList.add('fa-moon');
+            }
+        }
+        
+        // 切换调试信息
+        function toggleDebugInfo() {
+            if (debugInfo.style.display === 'none') {
+                debugInfo.style.display = 'block';
+                toggleDebugBtn.textContent = '隐藏调试信息';
+            } else {
+                debugInfo.style.display = 'none';
+                toggleDebugBtn.textContent = '显示调试信息';
+            }
+        }
+        
+        // 显示加载状态
+        function showLoading() {
+            loadingElement.style.display = 'block';
+        }
+        
+        // 隐藏加载状态
+        function hideLoading() {
+            loadingElement.style.display = 'none';
+        }
+        
+        // 显示错误信息
+        function showError(message) {
+            errorElement.textContent = message;
+            errorElement.style.display = 'block';
+        }
+        
+        // 隐藏错误信息
+        function hideError() {
+            errorElement.style.display = 'none';
+        }
+        
+        // 初始化应用
+        window.addEventListener('load', initApp);
+    </script>
+</body>
+</html>
